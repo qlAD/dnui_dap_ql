@@ -1,13 +1,13 @@
-package cn.edu.neusoft.cs.qiaolin01;
+package cn.edu.neusoft.cs;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class Qiaolin01Application {
+public class DnuiDapQlApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(Qiaolin01Application.class, args);
+        SpringApplication.run(DnuiDapQlApplication.class, args);
     }
 
 }

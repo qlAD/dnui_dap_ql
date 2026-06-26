@@ -1,4 +1,4 @@
-package cn.edu.neusoft.cs.qiaolin01;
+package cn.edu.neusoft.cs.homework.day02;
 
 /**
  * 测试类

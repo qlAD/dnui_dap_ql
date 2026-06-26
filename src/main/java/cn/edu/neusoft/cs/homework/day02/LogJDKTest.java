@@ -1,4 +1,4 @@
-package cn.edu.neusoft.cs.qiaolin01;
+package cn.edu.neusoft.cs.homework.day02;
 
 import java.util.logging.Level;
 import java.util.logging.Logger;
