@@ -2,9 +2,7 @@ package cn.edu.neusoft.cs.dap.acquistion;
 
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.jsoup.select.Elements;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -14,6 +12,7 @@ public class HaodfJsoupCrawler {
     private final static Logger logger = LoggerFactory.getLogger(HaodfJsoupCrawler.class);
     private static String cookieStr = null;
     private static String userAgentStr = null;
+    private int idCounter = 0;
 
     public static void main(String[] arg) {
         System.out.println("========== 程序开始运行 ==========");
@@ -42,10 +41,14 @@ public class HaodfJsoupCrawler {
         firstLevelCrawler();
     }
 
+    /**
+     * 一级分类爬取（内科、外科、妇产科等大科室）。
+     * 页面结构：class="kstl" 的 div 内包含 &lt;a&gt; 链接，
+     * 链接文字为一级分类名称，href 指向二级分类页面。
+     */
     private void firstLevelCrawler() {
         String url = "https://www.haodf.com/citiao/list-jibing-neike.html";
         Connection connect = this.getConnectionWithCookies(url);
-        Document document = null;
         try {
             Connection.Response response = connect.method(Connection.Method.GET).ignoreContentType(true).execute();
             int code = response.statusCode();
@@ -58,82 +61,118 @@ public class HaodfJsoupCrawler {
                 return;
             }
 
-            document = response.parse();
-            Elements elements = document.getElementsByClass("kstl");
-            for (Element element : elements) {
-                String eleText = element.select("a").text();
-                String eleUrl = element.select("a").get(0).absUrl("href");
-                System.out.println("L1-" + eleText + ":" + eleUrl);
-                secondLevelCrawler(eleText, eleUrl);
+            for (Element element : response.parse().getElementsByClass("kstl")) {
+                Element firstLink = element.getElementsByTag("a").first();
+                if (firstLink == null) {
+                    logger.warn("一级分类元素中未找到链接，跳过: {}", element.text());
+                    continue;
+                }
+                secondLevelCrawler(firstLink.text(), firstLink.absUrl("href"));
             }
-            // TODO
         } catch (IOException e) {
-            logger.error(e.getStackTrace().toString());
-            throw new RuntimeException(e);
+            logger.error("一级分类页面请求异常", e);
+            throw new RuntimeException("一级页面请求失败", e);
         }
     }
 
+    /**
+     * 二级分类爬取（呼吸内科、消化内科等子科室）。
+     * 页面结构：class="ksbd" 的 div 内包含多个 &lt;a&gt; 链接，
+     * 链接文字为二级分类名称，href 指向三级分类页面。
+     */
     private void secondLevelCrawler(String categoryLevel1Name, String url) {
         if (!url.startsWith("https")) {
             url = "https://www.haodf.com" + url;
         }
         Connection connect = this.getConnectionWithCookies(url);
-        Document document;
         try {
             Connection.Response response = connect.method(Connection.Method.GET)
                     .ignoreContentType(true)
                     .execute();
-            document = response.parse();
-            Elements elements = document.getElementsByClass("ksbd");
-            if (elements != null && elements.size() > 0) {
-                elements.get(0).getElementsByTag("a")
-                        .forEach(element -> {
-                            String text = element.text();
-                            String href = element.absUrl("href");
-                            System.out.println("--L2-" + text + ":" + href);
-                            thirdLevelCrawler(categoryLevel1Name, text, href);
-                        });
+            for (Element element : response.parse().getElementsByClass("ksbd")) {
+                for (Element link : element.getElementsByTag("a")) {
+                    thirdLevelCrawler(categoryLevel1Name, link.text(), link.absUrl("href"));
+                }
             }
         } catch (IOException e) {
-            logger.error("爬取二级分类[" + categoryLevel1Name + "]页面异常", e);
+            logger.error("爬取二级分类[{}]页面异常", categoryLevel1Name, e);
             throw new RuntimeException("二级页面请求失败", e);
         }
     }
 
+    /**
+     * 三级分类及疾病列表爬取。
+     * 页面结构：class="m_title_green" 的元素为三级分类标题（如"急诊科其他疾病"），
+     * 标题的下一个兄弟元素（nextElementSibling）内包含多个 &lt;a&gt; 链接，
+     * 每个链接文字为疾病名称，href 指向疾病详情页。
+     * 三级分类标题内部可能包含 &lt;a&gt; 标签，需 clone 后移除再提取纯文本。
+     */
     private void thirdLevelCrawler(String categoryLevel1Name, String categoryLevel2Name, String url) {
         if (!url.startsWith("https")) {
             url = "https://www.haodf.com" + url;
         }
         Connection connect = this.getConnectionWithCookies(url);
-        Document document = null;
         try {
             Connection.Response response = connect.method(Connection.Method.GET).ignoreContentType(true).execute();
-            document = response.parse();
-            Elements thirdLevelGroupTitleList = document.getElementsByClass("m_title_green");
-            for (Element groupTitleEl : thirdLevelGroupTitleList) {
-                String eleText = groupTitleEl.text();
-                System.out.println("----L3-GROUP-" + eleText);
+            for (Element groupTitleEl : response.parse().getElementsByClass("m_title_green")) {
+                Element titleEl = groupTitleEl.clone();
+                titleEl.getElementsByTag("a").remove();
+                String titleText = titleEl.text().trim();
+                String categoryLevel3Name = titleText.isEmpty() ? groupTitleEl.attr("id") : titleText;
+                if (categoryLevel3Name.contains("检查及手术")) {
+                    continue;
+                }
                 Element nextElement = groupTitleEl.nextElementSibling();
-                Elements thirdLevelLinkList = nextElement.getElementsByTag("a");
-                for (Element diseaseLinkEl : thirdLevelLinkList) {
-                    String thirdLevelDiseaseName = diseaseLinkEl.text();
-                    String diseaseDetailPageUrl = diseaseLinkEl.absUrl("href");
-                    System.out.println("------L3-" + thirdLevelDiseaseName + ":" + diseaseDetailPageUrl);
-                    fourthLevelCrawler(categoryLevel1Name, categoryLevel2Name, thirdLevelDiseaseName, diseaseDetailPageUrl);
+                if (nextElement == null) {
+                    continue;
+                }
+                for (Element diseaseLinkEl : nextElement.getElementsByTag("a")) {
+                    fourthLevelCrawler(categoryLevel1Name, categoryLevel2Name, categoryLevel3Name,
+                            diseaseLinkEl.text(), diseaseLinkEl.absUrl("href"));
                 }
             }
         } catch (IOException e) {
-            logger.error(e.getStackTrace().toString());
-            throw new RuntimeException(e);
+            logger.error("爬取三级分类[{} > {}]页面异常", categoryLevel1Name, categoryLevel2Name, e);
+            throw new RuntimeException("三级页面请求失败", e);
         }
     }
 
-    private void fourthLevelCrawler(String categoryLevel1Name, String categoryLevel2Name, String thirdLevelDiseaseName, String diseaseDetailPageUrl) {
+    private void fourthLevelCrawler(String categoryLevel1Name, String categoryLevel2Name,
+            String categoryLevel3Name, String diseaseName, String diseaseDetailPageUrl) {
+        String jieshaoUrl = toJieshaoUrl(diseaseDetailPageUrl);
+
         Disease diseaseEntity = new Disease();
+        diseaseEntity.setId(String.valueOf(++idCounter));
         diseaseEntity.setCategoryLevel1Name(categoryLevel1Name);
         diseaseEntity.setCategoryLevel2Name(categoryLevel2Name);
-        diseaseEntity.setCategoryLevel3Name(thirdLevelDiseaseName);
-        System.out.println(diseaseEntity); // TODO 要存储的数据
+        diseaseEntity.setCategoryLevel3Name(categoryLevel3Name);
+        diseaseEntity.setDiseaseName(diseaseName);
+        diseaseEntity.setDiseaseUrl(jieshaoUrl);
+
+        System.out.printf("%s | %s > %s > %s | %s | %s%n",
+                diseaseEntity.getId(), categoryLevel1Name, categoryLevel2Name,
+                categoryLevel3Name, diseaseName, jieshaoUrl);
+
+        // 礼貌延迟降低对目标服务器的压力
+        try {
+            Thread.sleep(400);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private String toJieshaoUrl(String listUrl) {
+        String u = listUrl.split("\\?")[0];
+        if (u.endsWith("/jieshao.html")) {
+            return u;
+        }
+        if (u.endsWith("/tuijian-doctor.html")) {
+            return u.substring(0, u.length() - "/tuijian-doctor.html".length()) + "/jieshao.html";
+        }
+        if (u.endsWith(".html")) {
+            return u.substring(0, u.length() - ".html".length()) + "/jieshao.html";
+        }
+        return u + "/jieshao.html";
     }
 
     private Connection getConnectionWithCookies(String url) {
