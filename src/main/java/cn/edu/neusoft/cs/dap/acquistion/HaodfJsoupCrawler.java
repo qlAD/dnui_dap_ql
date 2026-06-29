@@ -1,12 +1,19 @@
 package cn.edu.neusoft.cs.dap.acquistion;
 
+import cn.afterturn.easypoi.excel.ExcelExportUtil;
+import cn.afterturn.easypoi.excel.entity.ExportParams;
+import org.apache.poi.ss.usermodel.Workbook;
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
@@ -64,6 +71,7 @@ public class HaodfJsoupCrawler {
                 Thread.currentThread().interrupt();
             }
         }
+        exportToExcel();
     }
 
     /**
@@ -176,17 +184,104 @@ public class HaodfJsoupCrawler {
         diseaseEntity.setDiseaseName(diseaseName);
         diseaseEntity.setDiseaseUrl(jieshaoUrl);
 
+        // 抓取介绍页补充详情字段
+        boolean parsed = false;
+        for (int attempt = 0; attempt < 2 && !parsed; attempt++) {
+            try {
+                Connection connect = this.getConnectionWithCookies(jieshaoUrl);
+                Connection.Response response = connect.method(Connection.Method.GET).ignoreContentType(true).execute();
+                int code = response.statusCode();
+                String body = response.body();
+
+                if (code == 200 && !body.contains("captcha") && !body.contains("antwaf") && !body.contains("disposeAction")) {
+                    Document document = response.parse();
+
+                    // 介绍页标题作为疾病名称
+                    Element titleEl = document.selectFirst("h1.i-t-title");
+                    if (titleEl != null && !titleEl.text().trim().isEmpty()) {
+                        diseaseEntity.setDiseaseName(titleEl.text().trim());
+                    }
+
+                    // 按 data-key 映射到实体字段
+                    for (Element contentEl : document.select("div.l-content")) {
+                        String key = contentEl.attr("data-key");
+                        Element textEl = contentEl.selectFirst("div.l-c-text");
+                        if (textEl == null) {
+                            continue;
+                        }
+                        String text = extractText(textEl);
+                        switch (key) {
+                            case "介绍":      diseaseEntity.setIntr(text); break;
+                            case "发病原因":   diseaseEntity.setEtiology(text); break;
+                            case "症状表现":   diseaseEntity.setSymptoms(text); break;
+                            case "如何预防":   diseaseEntity.setPreventiveMeasures(text); break;
+                            case "检查":      diseaseEntity.setDiagnosticTests(text); break;
+                            case "治疗方式":   diseaseEntity.setTreatmentMethods(text); break;
+                            case "营养与饮食": diseaseEntity.setNutritionAndDiet(text); break;
+                            case "注意事项":   diseaseEntity.setPrecautions(text); break;
+                            case "康复锻炼":   diseaseEntity.setRehabilitationExercises(text); break;
+                            case "预后":      diseaseEntity.setPrognosis(text); break;
+                            case "学术/新进展": diseaseEntity.setResearchAndAdvancements(text); break;
+                            default: break;
+                        }
+                    }
+                    parsed = true;
+                } else {
+                    if (attempt == 0 && refreshCookiesIfNeeded(body)) {
+                        logger.info("Cookie 已刷新，重试介绍页: {}", jieshaoUrl);
+                        continue;
+                    }
+                    logger.warn("介绍页抓取失败(状态码{})，仅保留基本信息: {}", code, jieshaoUrl);
+                }
+            } catch (IOException e) {
+                if (attempt == 0) {
+                    logger.warn("介绍页请求异常，尝试刷新 Cookie 重试: {}", jieshaoUrl, e);
+                    if (refreshCookiesIfNeeded(null)) {
+                        continue;
+                    }
+                }
+                logger.warn("介绍页请求异常，仅保留基本信息: {}", jieshaoUrl, e);
+            }
+        }
+
         diseaseQueue.add(diseaseEntity);
 
         System.out.printf("%s | %s > %s > %s | %s | %s%n",
                 diseaseEntity.getId(), categoryLevel1Name, categoryLevel2Name,
-                categoryLevel3Name, diseaseName, jieshaoUrl);
+                categoryLevel3Name, diseaseEntity.getDiseaseName(), jieshaoUrl);
 
         // 礼貌延迟降低对目标服务器的压力
         try {
             Thread.sleep(400);
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
+        }
+    }
+
+    private String extractText(Element el) {
+        Element clone = el.clone();
+        clone.select("p, li, h1, h2, h3, h4, h5, h6, br").after("");
+        String text = clone.text();
+        return text.replace("", "\n")
+                .replaceAll("\n{3,}", "\n\n")
+                .trim();
+    }
+
+    private void exportToExcel() {
+        List<Disease> snapshot = new ArrayList<>(diseaseQueue);
+        if (snapshot.isEmpty()) {
+            System.out.println("没有爬取到任何疾病数据，跳过 Excel 导出");
+            return;
+        }
+        int totalCount = snapshot.size();
+        String fileName = "好大夫疾病四级分类数据.xlsx";
+        Workbook workbook = ExcelExportUtil.exportExcel(
+                new ExportParams("好大夫疾病数据", "疾病"), Disease.class, snapshot);
+        try (FileOutputStream fos = new FileOutputStream(fileName)) {
+            workbook.write(fos);
+            System.out.println("已导出 " + totalCount + " 条疾病数据到: " + fileName);
+        } catch (IOException e) {
+            logger.error("Excel 导出失败", e);
         }
     }
 
@@ -243,32 +338,50 @@ public class HaodfJsoupCrawler {
         return connection;
     }
 
-    private void doAntiCrawlerBypass() {
+    private synchronized void doAntiCrawlerBypass() {
         if (cookieStr != null && !cookieStr.isEmpty()) {
             return;
-        } else {
-            try {
-                //使用反爬绕过工具获取 cookies
-                AntiCrawlerBypass bypass = new AntiCrawlerBypass()
-                        .setCaptchaTimeout(120);  // 给足手动验证时间（秒）
-                bypass.bypass("https://www.haodf.com/citiao/list-jibing-neike.html?from=zhishi");
+        }
+        AntiCrawlerBypass bypass = null;
+        try {
+            // 使用反爬绕过工具获取 cookies
+            bypass = new AntiCrawlerBypass()
+                    .setCaptchaTimeout(120);  // 给足手动验证时间（秒）
+            bypass.bypass("https://www.haodf.com/citiao/list-jibing-neike.html?from=zhishi");
 
-                // 获取 cookies 和 User-Agent
-                cookieStr = bypass.getCookieStr();
-                userAgentStr = bypass.getUserAgent();
+            // 获取 cookies 和 User-Agent
+            cookieStr = bypass.getCookieStr();
+            userAgentStr = bypass.getUserAgent();
 
-                // 关闭浏览器（cookies 已获取，不再需要）
+            if (cookieStr == null || cookieStr.isEmpty()) {
+                throw new RuntimeException("未能获取到 Cookies，请检查浏览器和网络后重试");
+            }
+            System.out.println("cookieStr:" + cookieStr);
+            System.out.println("userAgentStr:" + userAgentStr);
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("反爬绕过初始化失败: " + e.getMessage(), e);
+        } finally {
+            if (bypass != null) {
                 bypass.close();
-
-                if (cookieStr == null || cookieStr.isEmpty()) {
-                    System.err.println("未能获取到 Cookies，程序退出");
-                    throw new RuntimeException("未能获取到 Cookies，程序退出");
-                }
-                System.out.println("cookieStr:" + cookieStr);
-                System.out.println("userAgentStr:" + userAgentStr);
-            } catch (Exception e) {
-                e.printStackTrace();
             }
         }
+    }
+
+    private synchronized boolean refreshCookiesIfNeeded(String body) {
+        if (body != null && (body.contains("captcha") || body.contains("antwaf") || body.contains("disposeAction"))) {
+            logger.warn("检测到反爬拦截，Cookie 可能已过期，尝试刷新...");
+            cookieStr = null;
+            try {
+                doAntiCrawlerBypass();
+                logger.info("Cookie 刷新成功");
+                return true;
+            } catch (Exception e) {
+                logger.error("Cookie 刷新失败: {}", e.getMessage());
+                return false;
+            }
+        }
+        return false;
     }
 }
