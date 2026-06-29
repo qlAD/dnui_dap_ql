@@ -3,6 +3,9 @@ package cn.edu.neusoft.cs.dap.acquistion;
 import cn.afterturn.easypoi.excel.annotation.Excel;
 import lombok.Data;
 
+/**
+ * 好大夫疾病实体，对应一条四级分类的疾病数据。
+ */
 @Data
 public class Disease {
     @Excel(name = "序号")
@@ -18,7 +21,7 @@ public class Disease {
     @Excel(name = "疾病链接")
     private String diseaseUrl;
     @Excel(name = "疾病简介")
-    private String intr;
+    private String introduction;
     @Excel(name = "发病原因")
     private String etiology;
     @Excel(name = "症状表现")
@@ -40,7 +43,7 @@ public class Disease {
     @Excel(name = "学术/新进展")
     private String researchAndAdvancements;
     @Excel(name = "是否可能导致死亡")
-    private int  possibleDeath;
+    private int possibleDeath;
     @Excel(name = "是否与吸烟有关")
     private int relatedToSmoking;
     @Excel(name = "是否与饮酒有关")
