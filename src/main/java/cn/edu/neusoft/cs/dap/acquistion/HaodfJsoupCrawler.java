@@ -91,13 +91,49 @@ public class HaodfJsoupCrawler {
                             String text = element.text();
                             String href = element.absUrl("href");
                             System.out.println("--L2-" + text + ":" + href);
-                            //thirdLevelCrawler(categoryLevel1Name, text, href);
+                            thirdLevelCrawler(categoryLevel1Name, text, href);
                         });
             }
         } catch (IOException e) {
             logger.error("爬取二级分类[" + categoryLevel1Name + "]页面异常", e);
             throw new RuntimeException("二级页面请求失败", e);
         }
+    }
+
+    private void thirdLevelCrawler(String categoryLevel1Name, String categoryLevel2Name, String url) {
+        if (!url.startsWith("https")) {
+            url = "https://www.haodf.com" + url;
+        }
+        Connection connect = this.getConnectionWithCookies(url);
+        Document document = null;
+        try {
+            Connection.Response response = connect.method(Connection.Method.GET).ignoreContentType(true).execute();
+            document = response.parse();
+            Elements thirdLevelGroupTitleList = document.getElementsByClass("m_title_green");
+            for (Element groupTitleEl : thirdLevelGroupTitleList) {
+                String eleText = groupTitleEl.text();
+                System.out.println("----L3-GROUP-" + eleText);
+                Element nextElement = groupTitleEl.nextElementSibling();
+                Elements thirdLevelLinkList = nextElement.getElementsByTag("a");
+                for (Element diseaseLinkEl : thirdLevelLinkList) {
+                    String thirdLevelDiseaseName = diseaseLinkEl.text();
+                    String diseaseDetailPageUrl = diseaseLinkEl.absUrl("href");
+                    System.out.println("------L3-" + thirdLevelDiseaseName + ":" + diseaseDetailPageUrl);
+                    fourthLevelCrawler(categoryLevel1Name, categoryLevel2Name, thirdLevelDiseaseName, diseaseDetailPageUrl);
+                }
+            }
+        } catch (IOException e) {
+            logger.error(e.getStackTrace().toString());
+            throw new RuntimeException(e);
+        }
+    }
+
+    private void fourthLevelCrawler(String categoryLevel1Name, String categoryLevel2Name, String thirdLevelDiseaseName, String diseaseDetailPageUrl) {
+        Disease diseaseEntity = new Disease();
+        diseaseEntity.setCategoryLevel1Name(categoryLevel1Name);
+        diseaseEntity.setCategoryLevel2Name(categoryLevel2Name);
+        diseaseEntity.setCategoryLevel3Name(thirdLevelDiseaseName);
+        System.out.println(diseaseEntity); // TODO 要存储的数据
     }
 
     private Connection getConnectionWithCookies(String url) {
