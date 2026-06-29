@@ -7,12 +7,24 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class HaodfJsoupCrawler {
     private final static Logger logger = LoggerFactory.getLogger(HaodfJsoupCrawler.class);
     private static String cookieStr = null;
     private static String userAgentStr = null;
-    private int idCounter = 0;
+
+    // 疾病详情的并发线程数
+    private static final int THREAD_POOL_SIZE = 20;
+
+    private final Queue<Disease> diseaseQueue = new ConcurrentLinkedQueue<>();
+    private final AtomicInteger idCounter = new AtomicInteger(0);
+    private ExecutorService executor;
 
     public static void main(String[] arg) {
         System.out.println("========== 程序开始运行 ==========");
@@ -38,7 +50,20 @@ public class HaodfJsoupCrawler {
      * @return: void
      */
     public void crawler() {
-        firstLevelCrawler();
+        executor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
+        try {
+            firstLevelCrawler();
+        } finally {
+            executor.shutdown();
+            try {
+                if (!executor.awaitTermination(2, TimeUnit.HOURS)) {
+                    executor.shutdownNow();
+                }
+            } catch (InterruptedException e) {
+                executor.shutdownNow();
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 
     /**
@@ -127,8 +152,10 @@ public class HaodfJsoupCrawler {
                     continue;
                 }
                 for (Element diseaseLinkEl : nextElement.getElementsByTag("a")) {
-                    fourthLevelCrawler(categoryLevel1Name, categoryLevel2Name, categoryLevel3Name,
-                            diseaseLinkEl.text(), diseaseLinkEl.absUrl("href"));
+                    String diseaseName = diseaseLinkEl.text();
+                    String diseaseDetailPageUrl = diseaseLinkEl.absUrl("href");
+                    executor.submit(() -> fourthLevelCrawler(categoryLevel1Name, categoryLevel2Name,
+                            categoryLevel3Name, diseaseName, diseaseDetailPageUrl));
                 }
             }
         } catch (IOException e) {
@@ -142,12 +169,14 @@ public class HaodfJsoupCrawler {
         String jieshaoUrl = toJieshaoUrl(diseaseDetailPageUrl);
 
         Disease diseaseEntity = new Disease();
-        diseaseEntity.setId(String.valueOf(++idCounter));
+        diseaseEntity.setId(String.valueOf(idCounter.incrementAndGet()));
         diseaseEntity.setCategoryLevel1Name(categoryLevel1Name);
         diseaseEntity.setCategoryLevel2Name(categoryLevel2Name);
         diseaseEntity.setCategoryLevel3Name(categoryLevel3Name);
         diseaseEntity.setDiseaseName(diseaseName);
         diseaseEntity.setDiseaseUrl(jieshaoUrl);
+
+        diseaseQueue.add(diseaseEntity);
 
         System.out.printf("%s | %s > %s > %s | %s | %s%n",
                 diseaseEntity.getId(), categoryLevel1Name, categoryLevel2Name,
