@@ -22,7 +22,7 @@ public class NeuDeptCrawler {
                 System.out.println("【简介】" + deptIntro);
 
                 String deptLink = deptDiv.getElementsByTag("a").get(0).absUrl("href");
-                System.out.println("【链接】"  + deptLink);
+                System.out.println("【链接】" + deptLink);
 
                 System.out.println();
 
