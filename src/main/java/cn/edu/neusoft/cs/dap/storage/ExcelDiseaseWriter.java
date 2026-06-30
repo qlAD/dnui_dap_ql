@@ -1,0 +1,45 @@
+package cn.edu.neusoft.cs.dap.storage;
+
+import cn.afterturn.easypoi.excel.ExcelExportUtil;
+import cn.afterturn.easypoi.excel.entity.ExportParams;
+import cn.edu.neusoft.cs.dap.acquistion.Disease;
+import cn.edu.neusoft.cs.dap.common.GlobalParameters;
+import org.apache.poi.ss.usermodel.Workbook;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.List;
+
+/**
+ * Excel 疾病数据写入器。
+ */
+public class ExcelDiseaseWriter implements DiseaseWriter {
+
+    private final Class<?> entityClass;
+    private final String fileName;
+
+    public ExcelDiseaseWriter(Class<?> entityClass, String fileName) {
+        this.entityClass = entityClass;
+        this.fileName = fileName;
+    }
+
+    @Override
+    public void write(List<Disease> list) {
+        File file = GlobalParameters.resolveOutputFile(fileName);
+        ExportParams params = new ExportParams(null, "sheet1");
+        try {
+            writeExcel(file, list, params);
+        } catch (Exception e) {
+            throw new RuntimeException("Excel 写入失败: " + file.getAbsolutePath(), e);
+        }
+    }
+
+    private void writeExcel(File file, List<?> list, ExportParams params) throws Exception {
+        List<?> copy = new java.util.ArrayList<>(list);
+        Workbook workbook = ExcelExportUtil.exportExcel(params, entityClass, copy);
+        try (FileOutputStream fos = new FileOutputStream(file)) {
+            workbook.write(fos);
+        }
+        workbook.close();
+    }
+}

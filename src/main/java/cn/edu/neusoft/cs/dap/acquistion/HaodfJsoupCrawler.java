@@ -1,5 +1,8 @@
 package cn.edu.neusoft.cs.dap.acquistion;
 
+import cn.edu.neusoft.cs.dap.common.GlobalParameters;
+import cn.edu.neusoft.cs.dap.storage.CSVDiseaseWriter;
+import cn.edu.neusoft.cs.dap.storage.ExcelDiseaseWriter;
 import org.jsoup.Connection;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -7,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
@@ -18,7 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 好大夫在线疾病数据爬虫，职责：编排爬取流程、管理线程池和结果队列。
  * 1、网络连接委托给 HaodfConnectionProvider，
  * 2、HTML 解析委托给 HaodfPageParser，
- * 3、Excel 导出委托给 DiseaseExcelExporter。
+ * 3、数据导出委托给 ExcelDiseaseWriter / CSVDiseaseWriter。
  */
 public class HaodfJsoupCrawler {
 
@@ -60,7 +64,17 @@ public class HaodfJsoupCrawler {
                 Thread.currentThread().interrupt();
             }
         }
-        DiseaseExcelExporter.export(diseaseQueue);
+        // 导出到 Excel 和 CSV
+        ArrayList<Disease> snapshot = new ArrayList<>(diseaseQueue);
+        if (snapshot.isEmpty()) {
+            System.out.println("没有爬取到任何疾病数据，跳过导出");
+            return;
+        }
+        System.out.println("Excel 导出路径: " + GlobalParameters.resolveOutputFile("haodf_disease.xlsx"));
+        System.out.println("CSV 导出路径:  " + GlobalParameters.resolveOutputFile("haodf_disease.csv"));
+        new ExcelDiseaseWriter(Disease.class, "haodf_disease.xlsx").write(snapshot);
+        new CSVDiseaseWriter("haodf_disease.csv").write(snapshot);
+        System.out.println("已导出 " + snapshot.size() + " 条疾病数据");
     }
 
     /**
