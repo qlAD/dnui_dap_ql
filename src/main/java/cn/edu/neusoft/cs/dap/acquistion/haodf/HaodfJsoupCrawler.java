@@ -1,8 +1,8 @@
-package cn.edu.neusoft.cs.dap.acquistion;
+package cn.edu.neusoft.cs.dap.acquistion.haodf;
 
 import cn.edu.neusoft.cs.dap.common.GlobalParameters;
-import cn.edu.neusoft.cs.dap.storage.CSVDiseaseWriter;
-import cn.edu.neusoft.cs.dap.storage.ExcelDiseaseWriter;
+import cn.edu.neusoft.cs.dap.storage.haodf.CSVDiseaseWriter;
+import cn.edu.neusoft.cs.dap.storage.haodf.ExcelDiseaseWriter;
 import org.jsoup.Connection;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;

@@ -1,5 +1,6 @@
-package cn.edu.neusoft.cs.dap.acquistion;
+package cn.edu.neusoft.cs.dap.acquistion.haodf;
 
+import cn.edu.neusoft.cs.dap.acquistion.AntiCrawlerBypass;
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
 import org.slf4j.Logger;

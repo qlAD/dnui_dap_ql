@@ -1,6 +1,6 @@
-package cn.edu.neusoft.cs.dap.storage;
+package cn.edu.neusoft.cs.dap.storage.haodf;
 
-import cn.edu.neusoft.cs.dap.acquistion.Disease;
+import cn.edu.neusoft.cs.dap.acquistion.haodf.Disease;
 
 import java.util.List;
 

@@ -1,8 +1,8 @@
-package cn.edu.neusoft.cs.dap.storage;
+package cn.edu.neusoft.cs.dap.storage.haodf;
 
 import cn.afterturn.easypoi.excel.ExcelExportUtil;
 import cn.afterturn.easypoi.excel.entity.ExportParams;
-import cn.edu.neusoft.cs.dap.acquistion.Disease;
+import cn.edu.neusoft.cs.dap.acquistion.haodf.Disease;
 import cn.edu.neusoft.cs.dap.common.GlobalParameters;
 import org.apache.poi.ss.usermodel.Workbook;
 
