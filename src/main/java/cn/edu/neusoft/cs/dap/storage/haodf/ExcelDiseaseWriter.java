@@ -8,6 +8,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -21,6 +22,13 @@ public class ExcelDiseaseWriter implements DiseaseWriter {
     public ExcelDiseaseWriter(Class<?> entityClass, String fileName) {
         this.entityClass = entityClass;
         this.fileName = fileName;
+    }
+
+    /**
+     * 无参构造，默认写入 Disease 类型到 haodf_disease.xlsx。
+     */
+    public ExcelDiseaseWriter() {
+        this(Disease.class, "haodf_disease.xlsx");
     }
 
     @Override
@@ -41,5 +49,12 @@ public class ExcelDiseaseWriter implements DiseaseWriter {
             workbook.write(fos);
         }
         workbook.close();
+    }
+
+    /**
+     * 覆写 Excel 文件。
+     */
+    public void update(List<Disease> list, HashMap<String, Object> params) {
+        write(list);
     }
 }
