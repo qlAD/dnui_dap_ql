@@ -2,6 +2,8 @@ package cn.edu.neusoft.cs.dap.acquistion;
 
 import org.openqa.selenium.Cookie;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
 
@@ -49,9 +51,85 @@ public class AntiCrawlerBypass {
     private String edgeDriverPath = null;
 
     /**
+     * 当前操作系统是否为 Windows
+     */
+    private static final boolean IS_WINDOWS = System.getProperty("os.name").toLowerCase().contains("win");
+
+    /**
+     * 当前操作系统是否为 Linux
+     */
+    private static final boolean IS_LINUX = System.getProperty("os.name").toLowerCase().contains("linux");
+
+    /**
+     * 浏览器类型常量
+     */
+    public static final String BROWSER_EDGE = "edge";
+    public static final String BROWSER_CHROME = "chrome";
+
+    /**
+     * 当前使用的浏览器类型（edge / chrome），null 表示自动检测
+     */
+    private String browserType = null;
+
+    /**
+     * 浏览器可执行文件名
+     */
+    private String browserExeName;
+
+    /**
      * WebDriver 存放目录
      */
-    private static final String WEBDRIVER_DIR = "C:/webdriver-win64";
+    private static final String WEBDRIVER_DIR = IS_WINDOWS
+            ? "C:/Tools/"
+            : System.getProperty("user.home") + "/.local/share/webdriver/";
+
+    /**
+     * 驱动可执行文件名
+     */
+    private String driverExeName() {
+        String name = isChrome() ? "chromedriver" : "msedgedriver";
+        return IS_WINDOWS ? name + ".exe" : name;
+    }
+
+    /**
+     * WebDriver 下载包中的平台标识
+     */
+    private String driverPlatform() {
+        return IS_WINDOWS ? "win64" : "linux64";
+    }
+
+    /**
+     * 驱动存放子目录名前缀
+     */
+    private String driverDirPrefix() {
+        return isChrome() ? "chromedriver_" : "edgedriver_";
+    }
+
+    /**
+     * 判断最终使用的浏览器是否为 Chrome
+     */
+    private boolean isChrome() {
+        String type = resolveBrowserType();
+        return BROWSER_CHROME.equals(type);
+    }
+
+    /**
+     * 解析最终使用的浏览器类型：优先用户指定，否则自动检测
+     */
+    private String resolveBrowserType() {
+        if (browserType != null) {
+            return browserType;
+        }
+        // 自动检测：优先检测 Chrome，再检测 Edge
+        if (detectChromeVersion() != null) {
+            return BROWSER_CHROME;
+        }
+        if (detectEdgeVersion() != null) {
+            return BROWSER_EDGE;
+        }
+        // 默认回退到 Edge
+        return BROWSER_EDGE;
+    }
 
     /**
      * 是否使用无头模式（无头模式下无法手动完成滑块验证）
@@ -143,41 +221,66 @@ public class AntiCrawlerBypass {
      * 自动检测本地 Edge 版本并下载匹配的 WebDriver
      */
     private void initDriver() {
-        EdgeOptions options = new EdgeOptions();
+        boolean useChrome = isChrome();
+        String browserVersion = getBrowserVersion();
+        String majorVersion = getMajorVersion(browserVersion);
+        String uaVersion = browserVersion != null ? browserVersion : "148.0.0.0";
+        String browserName = useChrome ? "Chrome" : "Edge";
 
-        if (headless) {
-            options.addArguments("--headless=new");
-        }
-
-        // 反检测参数
-        options.addArguments("--disable-blink-features=AutomationControlled");
-        options.addArguments("--no-sandbox");
-        options.addArguments("--disable-dev-shm-usage");
-        options.addArguments("--window-size=1920,1080");
-
-        // 设置合理的 User-Agent（使用当前 Edge 版本号）
-        String edgeVersion = getEdgeVersion();
-        String majorVersion = getMajorVersion(edgeVersion);
-        String uaVersion = edgeVersion != null ? edgeVersion : "148.0.0.0";
-        options.addArguments("--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + uaVersion + " Safari/537.36 Edg/" + uaVersion);
+        System.out.println("[AntiCrawlerBypass] 使用浏览器: " + browserName + " (版本: " + uaVersion + ")");
 
         // 设置 WebDriver 路径
         String driverPath = resolveDriverPath(majorVersion);
         if (driverPath != null) {
-            System.setProperty("webdriver.edge.driver", driverPath);
+            String propKey = useChrome ? "webdriver.chrome.driver" : "webdriver.edge.driver";
+            System.setProperty(propKey, driverPath);
             System.out.println("[AntiCrawlerBypass] 使用 WebDriver: " + driverPath);
         } else {
             System.err.println("[AntiCrawlerBypass] 无法获取匹配的 WebDriver，程序退出");
-            throw new RuntimeException("无法获取 Edge " + majorVersion + " 对应的 WebDriver");
+            throw new RuntimeException("无法获取 " + browserName + " " + majorVersion + " 对应的 WebDriver");
         }
 
-        driver = new EdgeDriver(options);
+        // 构建浏览器选项
+        if (useChrome) {
+            ChromeOptions options = new ChromeOptions();
+            if (headless) {
+                options.addArguments("--headless=new");
+            }
+            options.addArguments("--disable-blink-features=AutomationControlled");
+            options.addArguments("--no-sandbox");
+            options.addArguments("--disable-dev-shm-usage");
+            options.addArguments("--window-size=1920,1080");
+
+            String platformUA = IS_WINDOWS
+                    ? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + uaVersion + " Safari/537.36"
+                    : "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + uaVersion + " Safari/537.36";
+            options.addArguments("--user-agent=" + platformUA);
+
+            driver = new ChromeDriver(options);
+        } else {
+            EdgeOptions options = new EdgeOptions();
+            if (headless) {
+                options.addArguments("--headless=new");
+            }
+            options.addArguments("--disable-blink-features=AutomationControlled");
+            options.addArguments("--no-sandbox");
+            options.addArguments("--disable-dev-shm-usage");
+            options.addArguments("--window-size=1920,1080");
+
+            String platformUA = IS_WINDOWS
+                    ? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + uaVersion + " Safari/537.36 Edg/" + uaVersion
+                    : "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + uaVersion + " Safari/537.36 Edg/" + uaVersion;
+            options.addArguments("--user-agent=" + platformUA);
+
+            driver = new EdgeDriver(options);
+        }
+
         driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(pageLoadTimeout));
         driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(5));
 
         // 移除 webdriver 标识，防止被检测
         try {
-            ((EdgeDriver) driver).executeScript(
+            ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
                     "Object.defineProperty(navigator, 'webdriver', {get: () => undefined})"
             );
         } catch (Exception e) {
@@ -202,16 +305,21 @@ public class AntiCrawlerBypass {
         }
 
         // 2. 检查本地是否已有匹配版本的 WebDriver
-        String targetDir = WEBDRIVER_DIR + "/edgedriver_" + majorVersion;
-        String driverExe = targetDir + "/msedgedriver.exe";
+        String targetDir = WEBDRIVER_DIR + driverDirPrefix() + majorVersion;
+        String driverExe = targetDir + "/" + driverExeName();
         File driverFile = new File(driverExe);
-        if (driverFile.exists()) {
-            System.out.println("[AntiCrawlerBypass] 找到本地 WebDriver: " + driverExe);
-            return driverExe;
+        if (!driverFile.exists()) {
+            driverFile = findFile(new File(targetDir), driverExeName());
+        }
+        if (driverFile != null && driverFile.exists()) {
+            String path = driverFile.getAbsolutePath();
+            System.out.println("[AntiCrawlerBypass] 找到本地 WebDriver: " + path);
+            return path;
         }
 
         // 3. 自动下载匹配版本的 WebDriver
-        System.out.println("[AntiCrawlerBypass] 本地未找到 Edge " + majorVersion + " 的 WebDriver，正在下载...");
+        String browserName = isChrome() ? "Chrome" : "Edge";
+        System.out.println("[AntiCrawlerBypass] 本地未找到 " + browserName + " " + majorVersion + " 的 WebDriver，正在下载...");
         return downloadDriver(majorVersion, targetDir);
     }
 
@@ -223,73 +331,111 @@ public class AntiCrawlerBypass {
      * @return 下载后的驱动路径，失败返回 null
      */
     private String downloadDriver(String majorVersion, String targetDir) {
-        try {
-            // Edge 148+ 使用新的下载 URL 格式
-            // 旧格式: https://msedgedriver.azureedge.net/LATEST_RELEASE_148_WINDOWS
-            // 新格式: https://msedgedriver.azureedge.net/148.0.3967.96/msedgedriver.zip
-            // 我们需要先获取最新版本号，然后下载
+        if (isChrome()) {
+            return downloadChromeDriver(majorVersion, targetDir);
+        } else {
+            return downloadEdgeDriver(majorVersion, targetDir);
+        }
+    }
 
-            // 尝试多个 CDN 源
-            String versionUrl = null;
-            String downloadUrl = null;
-            String exactVersion = null;
+    /**
+     * 下载 ChromeDriver
+     */
+    private String downloadChromeDriver(String majorVersion, String targetDir) {
+        String platform = driverPlatform();
+        String fullVersion = detectChromeVersion();
 
-            // 方案1: 尝试从 registry 获取完整版本号，直接构造下载链接
-            String fullVersion = getEdgeVersion();
-            if (fullVersion != null && fullVersion.startsWith(majorVersion + ".")) {
-                exactVersion = fullVersion;
-                System.out.println("[AntiCrawlerBypass] 检测到 Edge 完整版本: " + exactVersion);
-                downloadUrl = "https://msedgedriver.microsoft.com/" + exactVersion + "/edgedriver_win64.zip";
+        // 方案1: 使用完整版本号从 Chrome for Testing 下载
+        if (fullVersion != null && fullVersion.startsWith(majorVersion + ".")) {
+            String downloadUrl = "https://storage.googleapis.com/chrome-for-testing-public/"
+                    + fullVersion + "/" + platform + "/chromedriver-" + platform + ".zip";
+            File zipFile = new File(targetDir + "/chromedriver.zip");
+            System.out.println("[AntiCrawlerBypass] 正在从 Chrome for Testing 下载: " + downloadUrl);
+            if (downloadFile(downloadUrl, zipFile)) {
+                String result = unzipDriver(zipFile, targetDir);
+                if (result != null) return result;
             }
+            System.out.println("[AntiCrawlerBypass] Chrome for Testing 下载失败，尝试镜像源...");
+        }
 
-            // 方案2: 尝试使用 npmmirror 镜像（国内可访问）
-            String mirrorVersionUrl = "https://registry.npmmirror.com/-/binary/edgedriver/" + majorVersion + ".0.0.0";
+        // 方案2: 尝试使用 npmmirror 镜像（国内可访问）
+        System.out.println("[AntiCrawlerBypass] 正在从 npmmirror 镜像下载 ChromeDriver...");
+        String mirrorDownloadUrl = "https://cdn.npmmirror.com/binaries/chromedriver/"
+                + majorVersion + ".0.0.0/chromedriver_" + platform + ".zip";
+        File zipFile = new File(targetDir + "/chromedriver.zip");
+        if (downloadFile(mirrorDownloadUrl, zipFile)) {
+            return unzipDriver(zipFile, targetDir);
+        }
 
-            // 先尝试直接下载（使用完整版本号）
-            if (downloadUrl != null) {
-                File zipFile = new File(targetDir + "/edgedriver.zip");
-                System.out.println("[AntiCrawlerBypass] 正在从微软CDN下载: " + downloadUrl);
-
-                if (downloadFile(downloadUrl, zipFile)) {
-                    return unzipDriver(zipFile, targetDir);
-                }
-                System.out.println("[AntiCrawlerBypass] 微软CDN下载失败，尝试镜像源...");
-            }
-
-            // 尝试 npmmirror 镜像
-            System.out.println("[AntiCrawlerBypass] 正在从 npmmirror 镜像下载...");
-            // npmmirror 的 edgedriver 下载链接格式
-            String mirrorDownloadUrl = "https://cdn.npmmirror.com/binaries/edgedriver/" + majorVersion + ".0/edgedriver_win64.zip";
-            File zipFile = new File(targetDir + "/edgedriver.zip");
-            if (downloadFile(mirrorDownloadUrl, zipFile)) {
+        // 方案3: 通过 LATEST_RELEASE API 获取完整版本号
+        System.out.println("[AntiCrawlerBypass] npmmirror 也失败了，尝试 Google API...");
+        String versionUrl = "https://chromedriver.storage.googleapis.com/LATEST_RELEASE_" + majorVersion;
+        String latestVersion = fetchUrlContent(versionUrl);
+        if (latestVersion != null) {
+            latestVersion = latestVersion.trim();
+            System.out.println("[AntiCrawlerBypass] 获取到最新版本号: " + latestVersion);
+            String downloadUrl = "https://chromedriver.storage.googleapis.com/"
+                    + latestVersion + "/chromedriver_" + platform + ".zip";
+            System.out.println("[AntiCrawlerBypass] 正在下载: " + downloadUrl);
+            if (downloadFile(downloadUrl, zipFile)) {
                 return unzipDriver(zipFile, targetDir);
             }
-
-            // 尝试 Chrome for Testing (如果 Edge WebDriver 无法下载)
-            System.out.println("[AntiCrawlerBypass] npmmirror 也失败了，尝试 Google CDN...");
-            // 尝试使用 LATEST_RELEASE 获取版本
-            versionUrl = "https://msedgedriver.azureedge.net/LATEST_RELEASE_" + majorVersion + "_WINDOWS";
-            String latestVersion = fetchUrlContent(versionUrl);
-            if (latestVersion != null) {
-                latestVersion = latestVersion.trim();
-                System.out.println("[AntiCrawlerBypass] 获取到最新版本号: " + latestVersion);
-                downloadUrl = "https://msedgedriver.microsoft.com/" + latestVersion + "/edgedriver_win64.zip";
-                System.out.println("[AntiCrawlerBypass] 正在下载: " + downloadUrl);
-                if (downloadFile(downloadUrl, zipFile)) {
-                    return unzipDriver(zipFile, targetDir);
-                }
-            }
-
-            System.err.println("[AntiCrawlerBypass] 所有下载源均失败，请手动下载 WebDriver");
-            System.err.println("[AntiCrawlerBypass] 下载地址: https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/");
-            System.err.println("[AntiCrawlerBypass] 下载后解压到: " + targetDir);
-            return null;
-
-        } catch (Exception e) {
-            System.err.println("[AntiCrawlerBypass] 下载 WebDriver 时出错: " + e.getMessage());
-            e.printStackTrace();
-            return null;
         }
+
+        System.err.println("[AntiCrawlerBypass] 所有 ChromeDriver 下载源均失败，请手动下载");
+        System.err.println("[AntiCrawlerBypass] 下载地址: https://googlechromelabs.github.io/chrome-for-testing/");
+        System.err.println("[AntiCrawlerBypass] 下载后解压到: " + targetDir);
+        return null;
+    }
+
+    /**
+     * 下载 EdgeDriver
+     */
+    private String downloadEdgeDriver(String majorVersion, String targetDir) {
+        String platform = driverPlatform();
+        String fullVersion = detectEdgeVersion();
+
+        // 方案1: 使用完整版本号从微软 CDN 下载
+        if (fullVersion != null && fullVersion.startsWith(majorVersion + ".")) {
+            String downloadUrl = "https://msedgedriver.microsoft.com/"
+                    + fullVersion + "/edgedriver_" + platform + ".zip";
+            File zipFile = new File(targetDir + "/edgedriver.zip");
+            System.out.println("[AntiCrawlerBypass] 正在从微软CDN下载: " + downloadUrl);
+            if (downloadFile(downloadUrl, zipFile)) {
+                return unzipDriver(zipFile, targetDir);
+            }
+            System.out.println("[AntiCrawlerBypass] 微软CDN下载失败，尝试镜像源...");
+        }
+
+        // 方案2: 尝试 npmmirror 镜像
+        System.out.println("[AntiCrawlerBypass] 正在从 npmmirror 镜像下载 EdgeDriver...");
+        String mirrorDownloadUrl = "https://cdn.npmmirror.com/binaries/edgedriver/"
+                + majorVersion + ".0/edgedriver_" + platform + ".zip";
+        File zipFile = new File(targetDir + "/edgedriver.zip");
+        if (downloadFile(mirrorDownloadUrl, zipFile)) {
+            return unzipDriver(zipFile, targetDir);
+        }
+
+        // 方案3: 通过 LATEST_RELEASE API 获取完整版本号
+        System.out.println("[AntiCrawlerBypass] npmmirror 也失败了，尝试 Azure CDN...");
+        String versionUrl = "https://msedgedriver.azureedge.net/LATEST_RELEASE_"
+                + majorVersion + (IS_WINDOWS ? "_WINDOWS" : "_LINUX");
+        String latestVersion = fetchUrlContent(versionUrl);
+        if (latestVersion != null) {
+            latestVersion = latestVersion.trim();
+            System.out.println("[AntiCrawlerBypass] 获取到最新版本号: " + latestVersion);
+            String downloadUrl = "https://msedgedriver.microsoft.com/"
+                    + latestVersion + "/edgedriver_" + platform + ".zip";
+            System.out.println("[AntiCrawlerBypass] 正在下载: " + downloadUrl);
+            if (downloadFile(downloadUrl, zipFile)) {
+                return unzipDriver(zipFile, targetDir);
+            }
+        }
+
+        System.err.println("[AntiCrawlerBypass] 所有 EdgeDriver 下载源均失败，请手动下载 WebDriver");
+        System.err.println("[AntiCrawlerBypass] 下载地址: https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/");
+        System.err.println("[AntiCrawlerBypass] 下载后解压到: " + targetDir);
+        return null;
     }
 
     /**
@@ -367,17 +513,27 @@ public class AntiCrawlerBypass {
             // 删除 zip 文件
             zipFile.delete();
 
-            // 查找 msedgedriver.exe
-            String driverExe = targetDir + "/msedgedriver.exe";
+            // 查找驱动可执行文件
+            String exeName = driverExeName();
+            String driverExe = targetDir + "/" + exeName;
             File driverFile = new File(driverExe);
             if (!driverFile.exists()) {
                 // 可能在子目录中
-                driverFile = findFile(dir, "msedgedriver.exe");
+                driverFile = findFile(dir, exeName);
                 if (driverFile != null) {
                     driverExe = driverFile.getAbsolutePath();
                 } else {
-                    System.err.println("[AntiCrawlerBypass] 解压后未找到 msedgedriver.exe");
+                    System.err.println("[AntiCrawlerBypass] 解压后未找到 " + exeName);
                     return null;
+                }
+            }
+
+            // Linux 下需要赋予可执行权限
+            if (!IS_WINDOWS) {
+                try {
+                    new ProcessBuilder("chmod", "+x", driverExe).start().waitFor();
+                } catch (Exception e) {
+                    System.err.println("[AntiCrawlerBypass] 设置可执行权限失败: " + e.getMessage());
                 }
             }
 
@@ -433,11 +589,107 @@ public class AntiCrawlerBypass {
     }
 
     /**
-     * 获取本地安装的 Edge 浏览器版本号
-     *
-     * @return 版本号字符串（如 "148.0.3967.96"），获取失败返回 null
+     * 获取当前使用的浏览器版本号
      */
-    private String getEdgeVersion() {
+    private String getBrowserVersion() {
+        if (isChrome()) {
+            return detectChromeVersion();
+        } else {
+            return detectEdgeVersion();
+        }
+    }
+
+    /**
+     * 检测 Chrome 浏览器版本号
+     */
+    private String detectChromeVersion() {
+        if (IS_WINDOWS) {
+            return detectChromeVersionWindows();
+        } else {
+            return detectChromeVersionLinux();
+        }
+    }
+
+    /**
+     * 检测 Edge 浏览器版本号
+     */
+    private String detectEdgeVersion() {
+        if (IS_WINDOWS) {
+            return detectEdgeVersionWindows();
+        } else {
+            return detectEdgeVersionLinux();
+        }
+    }
+
+    /**
+     * Linux 下检测 Chrome 版本
+     */
+    private String detectChromeVersionLinux() {
+        String[] commands = {
+                "google-chrome-stable",
+                "google-chrome",
+                "chromium-browser",
+                "chromium",
+        };
+        for (String cmd : commands) {
+            try {
+                ProcessBuilder pb = new ProcessBuilder(cmd, "--version");
+                pb.redirectErrorStream(true);
+                Process process = pb.start();
+                BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                String line = reader.readLine();
+                process.waitFor();
+                if (line != null && !line.isEmpty()) {
+                    String version = line.replaceAll("[^0-9.]", "").trim();
+                    if (!version.isEmpty()) {
+                        System.out.println("[AntiCrawlerBypass] 检测到 Chrome 版本: " + version + " (命令: " + cmd + ")");
+                        browserExeName = cmd;
+                        return version;
+                    }
+                }
+            } catch (Exception e) {
+                // 命令不存在，尝试下一个
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Windows 下检测 Chrome 版本（通过注册表）
+     */
+    private String detectChromeVersionWindows() {
+        try {
+            ProcessBuilder pb = new ProcessBuilder(
+                    "cmd", "/c", "reg", "query",
+                    "\"HKEY_CURRENT_USER\\Software\\Google\\Chrome\\BLBeacon\"",
+                    "/v", "version"
+            );
+            pb.redirectErrorStream(true);
+            Process process = pb.start();
+            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.contains("version")) {
+                    String[] parts = line.trim().split("\\s+");
+                    if (parts.length >= 3) {
+                        String version = parts[parts.length - 1];
+                        System.out.println("[AntiCrawlerBypass] 检测到 Chrome 版本: " + version);
+                        process.waitFor();
+                        return version;
+                    }
+                }
+            }
+            process.waitFor();
+        } catch (Exception e) {
+            // 忽略
+        }
+        return null;
+    }
+
+    /**
+     * Windows 下通过注册表和安装路径检测 Edge 版本
+     */
+    private String detectEdgeVersionWindows() {
         // 方法1: 从注册表获取
         try {
             ProcessBuilder pb = new ProcessBuilder(
@@ -516,6 +768,45 @@ public class AntiCrawlerBypass {
     }
 
     /**
+     * Linux 下通过命令行检测 Edge 版本
+     */
+    private String detectEdgeVersionLinux() {
+        // 尝试多个可能的 Edge 命令名
+        String[] edgeCommands = {
+                "microsoft-edge",        // 通过 repo 安装
+                "microsoft-edge-stable", // 通过 repo 安装的稳定版
+                "microsoft-edge-beta",   // Beta 版
+                "microsoft-edge-dev",    // Dev 版
+                "edge",                  // 某些发行版的包名
+                "edge-stable",
+        };
+
+        for (String cmd : edgeCommands) {
+            try {
+                ProcessBuilder pb = new ProcessBuilder(cmd, "--version");
+                pb.redirectErrorStream(true);
+                Process process = pb.start();
+                BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                String line = reader.readLine();
+                process.waitFor();
+                if (line != null && !line.isEmpty()) {
+                    // 输出格式示例: "Microsoft Edge 148.0.3967.96"
+                    String version = line.replaceAll("[^0-9.]", "").trim();
+                    if (!version.isEmpty()) {
+                        System.out.println("[AntiCrawlerBypass] 检测到 Edge 版本: " + version + " (命令: " + cmd + ")");
+                        return version;
+                    }
+                }
+            } catch (Exception e) {
+                // 该命令不存在，尝试下一个
+            }
+        }
+
+        System.out.println("[AntiCrawlerBypass] Linux 下未找到 Edge 浏览器，请确认已安装: sudo apt install microsoft-edge-stable");
+        return null;
+    }
+
+    /**
      * 从完整版本号中提取主版本号
      *
      * @param version 完整版本号（如 "148.0.3967.96"）
@@ -565,9 +856,11 @@ public class AntiCrawlerBypass {
      */
     private void extractUserAgent() {
         try {
-            this.userAgent = (String) ((EdgeDriver) driver).executeScript("return navigator.userAgent");
+            this.userAgent = (String) ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("return navigator.userAgent");
         } catch (Exception e) {
-            this.userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0";
+            this.userAgent = IS_WINDOWS
+                    ? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0"
+                    : "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0";
         }
         System.out.println("[AntiCrawlerBypass] 获取到 User-Agent: " + userAgent);
     }
@@ -586,6 +879,35 @@ public class AntiCrawlerBypass {
         }
     }
 
+    /**
+     * 确保 WebDriver 可用：自动检测本地浏览器（Chrome / Edge），
+     * 查找或下载匹配版本的 WebDriver，并设置对应的系统属性。
+     * <p>
+     * 在创建 ChromeDriver / EdgeDriver 之前调用此方法，可避免
+     * Selenium 内置的 SeleniumManager 因网络不通而报错。
+     *
+     * @return "chrome" 或 "edge"，表示最终使用的浏览器类型
+     */
+    public static String ensureDriver() {
+        AntiCrawlerBypass temp = new AntiCrawlerBypass();
+        boolean useChrome = temp.isChrome();
+        String browserVersion = temp.getBrowserVersion();
+        String majorVersion = temp.getMajorVersion(browserVersion);
+        String browserName = useChrome ? "Chrome" : "Edge";
+
+        System.out.println("[AntiCrawlerBypass] ensureDriver: 检测到 " + browserName + " " + browserVersion);
+
+        String driverPath = temp.resolveDriverPath(majorVersion);
+        if (driverPath != null) {
+            String propKey = useChrome ? "webdriver.chrome.driver" : "webdriver.edge.driver";
+            System.setProperty(propKey, driverPath);
+            System.out.println("[AntiCrawlerBypass] WebDriver 路径已设置: " + driverPath);
+            return useChrome ? "chrome" : "edge";
+        } else {
+            throw new RuntimeException("无法获取 " + browserName + " " + majorVersion + " 对应的 WebDriver");
+        }
+    }
+
     // ==================== Getter 方法 ====================
 
     public String getCookieStr() {
@@ -597,6 +919,16 @@ public class AntiCrawlerBypass {
     }
 
     // ==================== Setter 方法 ====================
+
+    /**
+     * 手动指定浏览器类型
+     *
+     * @param browserType "edge" 或 "chrome"，设为 null 则自动检测
+     */
+    public AntiCrawlerBypass setBrowserType(String browserType) {
+        this.browserType = browserType;
+        return this;
+    }
 
     public AntiCrawlerBypass setHeadless(boolean headless) {
         this.headless = headless;
