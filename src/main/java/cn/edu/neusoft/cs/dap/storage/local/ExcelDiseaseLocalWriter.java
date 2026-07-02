@@ -19,6 +19,13 @@ public class ExcelDiseaseLocalWriter implements DiseaseLocalWriter {
     private final Class<?> entityClass;
     private final String fileName;
 
+    /**
+     * 无参构造，默认写入 DiseaseLocal 类型到 local_disease.xlsx。
+     */
+    public ExcelDiseaseLocalWriter() {
+        this(DiseaseLocal.class, "local_disease.xlsx");
+    }
+
     public ExcelDiseaseLocalWriter(Class<?> entityClass, String fileName) {
         this.entityClass = entityClass;
         this.fileName = fileName;

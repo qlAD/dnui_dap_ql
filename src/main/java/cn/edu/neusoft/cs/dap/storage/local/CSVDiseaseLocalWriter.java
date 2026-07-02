@@ -61,7 +61,13 @@ public class CSVDiseaseLocalWriter implements DiseaseLocalWriter {
                 + csv(d.getAcompany()) + ","
                 + csv(d.getYibaoStatus()) + ","
                 + csv(d.getGetProb()) + ","
-                + csv(d.getGetWay());
+                + csv(d.getGetWay()) + ","
+                + d.getPossibleDeath() + ","
+                + d.getRelatedToSmoking() + ","
+                + d.getRelatedToDrinking() + ","
+                + d.getNeedExercise() + ","
+                + d.getIsInfectious() + ","
+                + d.getIsChronic();
     }
 
     private static String csv(String value) {

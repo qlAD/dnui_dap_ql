@@ -247,9 +247,9 @@ public class LocalCrawler {
         }
 
         try {
-            new ExcelDiseaseLocalWriter(DiseaseLocal.class, "disease_local.xlsx").write(list);
-            new CSVDiseaseLocalWriter("disease_local.csv").write(list);
-            log.info("导出完成: disease_local.xlsx, disease_local.csv");
+            new ExcelDiseaseLocalWriter(DiseaseLocal.class, "local_disease.xlsx").write(list);
+            new CSVDiseaseLocalWriter("local_disease.csv").write(list);
+            log.info("导出完成: local_disease.xlsx, local_disease.csv");
         } catch (Exception e) {
             log.error("导出失败", e);
         }

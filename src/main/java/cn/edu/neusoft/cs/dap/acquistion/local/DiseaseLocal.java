@@ -68,4 +68,24 @@ public class DiseaseLocal {
 
     @Excel(name = "传播方式")
     private String getWay;
+
+    // 推断字段由 DiseaseTransformer 填充
+
+    @Excel(name = "是否可能导致死亡")
+    private int possibleDeath;
+
+    @Excel(name = "是否与吸烟有关")
+    private int relatedToSmoking;
+
+    @Excel(name = "是否与饮酒有关")
+    private int relatedToDrinking;
+
+    @Excel(name = "是否需要锻炼")
+    private int needExercise;
+
+    @Excel(name = "是否具有传染性")
+    private int isInfectious;
+
+    @Excel(name = "是否为慢性病")
+    private int isChronic;
 }
