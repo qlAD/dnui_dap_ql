@@ -151,24 +151,66 @@ public class LocalCrawler {
      * @param subUrl  子科室页完整 URL
      */
     private void crawlDiseaseList(String catName, String subName, String subUrl) {
-        Document subDoc = fetchWithRetry(subUrl);
-        if (subDoc == null) {
-            log.warn("  跳过子科室: {}/{}", catName, subName);
-            return;
+        String pageUrl = subUrl;
+        int pageNum = 1;
+
+        while (pageUrl != null) {
+            log.info("    {}/{} 第 {} 页: {}", catName, subName, pageNum, pageUrl);
+
+            Document subDoc = fetchWithRetry(pageUrl);
+            if (subDoc == null) {
+                log.warn("  跳过: {}/{} 第 {} 页获取失败", catName, subName, pageNum);
+                break;
+            }
+
+            Elements diseaseLinks = subDoc.select("main a[href^=\"/disease/\"]");
+            log.info("    {}/{} 第 {} 页: {} 种疾病", catName, subName, pageNum, diseaseLinks.size());
+
+            if (diseaseLinks.isEmpty()) {
+                break;
+            }
+
+            for (Element a : diseaseLinks) {
+                String diseaseName = a.text().trim();
+                String diseaseHref = a.attr("href");
+
+                executor.submit(() -> crawlDiseaseDetail(
+                        catName, subName, diseaseName, diseaseHref));
+            }
+
+            String nextUrl = findNextPageUrl(subDoc, subUrl);
+            if (nextUrl == null || nextUrl.equals(pageUrl)) {
+                break;
+            }
+            pageUrl = nextUrl;
+            pageNum++;
         }
+    }
 
-        Elements diseaseLinks = subDoc.select("main a[href^=\"/disease/\"]");
-        log.info("    {}/{}: {} 种疾病", catName, subName, diseaseLinks.size());
-
-        for (Element a : diseaseLinks) {
-            String diseaseName = a.select("span.text-blue-700").first() != null
-                    ? a.select("span.text-blue-700").first().text().trim()
-                    : a.text().trim();
-            String diseaseHref = a.attr("href");
-
-            executor.submit(() -> crawlDiseaseDetail(
-                    catName, subName, diseaseName, diseaseHref));
+    /**
+     * 从分页导航中提取"下一页"链接。
+     *
+     * @param doc     当前页面 Document
+     * @param baseUrl 基础子科室 URL（用于构建完整 URL）
+     * @return 下一页完整 URL，若已是最后一页则返回 null
+     */
+    private String findNextPageUrl(Document doc, String baseUrl) {
+        Elements navLinks = doc.select("nav a[href]");
+        for (Element a : navLinks) {
+            if (a.text().trim().equals("下一页")) {
+                String href = a.attr("href");
+                if (href.startsWith("/")) {
+                    return BASE_URL + href;
+                } else if (href.startsWith("?")) {
+                    String base = baseUrl;
+                    if (base.contains("?")) {
+                        base = base.substring(0, base.indexOf("?"));
+                    }
+                    return base + href;
+                }
+            }
         }
+        return null;
     }
 
     /**
