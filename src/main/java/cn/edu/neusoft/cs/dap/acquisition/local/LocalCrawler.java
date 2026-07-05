@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
@@ -37,6 +38,21 @@ public class LocalCrawler {
      * 爬取入口 — 串联 3 级爬取。
      */
     public void crawler() {
+        log.info("=== Selenium 自动登录 ===");
+        LocalLoginHandler loginHandler = new LocalLoginHandler();
+        try {
+            String username = "crawler_" + UUID.randomUUID().toString().substring(0, 6);
+            String password = "crawl123456";
+
+            if (!loginHandler.ensureLogin(username, password)) {
+                log.error("Selenium 登录失败，无法继续爬取");
+                return;
+            }
+            connectionProvider.setJwtCookie(loginHandler.getJwtCookie());
+        } finally {
+            loginHandler.close();
+        }
+
         executor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
         log.info("=== 开始爬取本地疾病网站 ===");
 
