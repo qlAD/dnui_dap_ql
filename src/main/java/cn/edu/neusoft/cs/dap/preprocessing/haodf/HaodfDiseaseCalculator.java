@@ -1,8 +1,6 @@
 package cn.edu.neusoft.cs.dap.preprocessing.haodf;
 
 import cn.edu.neusoft.cs.dap.acquisition.haodf.HaodfDisease;
-import cn.edu.neusoft.cs.common.ExcelReader;
-import cn.edu.neusoft.cs.common.GlobalParameters;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -59,11 +57,8 @@ public class HaodfDiseaseCalculator {
 
     private void initData() {
         if (diseaseList == null) {
-            ExcelReader reader = new ExcelReader();
-            HashMap<String, Object> map = new HashMap<>();
-            map.put("POJO_CLASS", HaodfDisease.class);
-            String filePath = GlobalParameters.getOutputDir() + "/haodf_disease.xlsx";
-            diseaseList = reader.read(filePath, map);
+            HaodfDiseaseReader reader = new HaodfExcelDiseaseReader();
+            diseaseList = reader.read(null);
         }
     }
 
