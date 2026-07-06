@@ -31,3 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### 运行时输出数据 ###
+*.xlsx
+*.csv
+*db
+*.log
+/output
