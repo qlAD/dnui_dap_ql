@@ -3,6 +3,7 @@ package cn.edu.neusoft.cs.dap.preprocessing.local;
 import cn.edu.neusoft.cs.dap.acquisition.local.LocalDisease;
 import cn.edu.neusoft.cs.dap.storage.local.LocalCSVDiseaseWriter;
 import cn.edu.neusoft.cs.dap.storage.local.LocalExcelDiseaseWriter;
+import cn.edu.neusoft.cs.dap.storage.local.LocalSqliteDiseaseWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -79,6 +80,9 @@ public class LocalDiseaseTransformer {
 
         LocalCSVDiseaseWriter csvWriter = new LocalCSVDiseaseWriter("local_disease.csv");
         csvWriter.write(list);
+
+        LocalSqliteDiseaseWriter sqliteWriter = new LocalSqliteDiseaseWriter();
+        sqliteWriter.write(list);
 
         log.info("本地疾病数据清洗转换完成！共处理 {} 条记录。", list.size());
     }

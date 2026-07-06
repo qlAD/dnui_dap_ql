@@ -2,6 +2,7 @@ package cn.edu.neusoft.cs.dap.acquisition.local;
 
 import cn.edu.neusoft.cs.dap.storage.local.LocalCSVDiseaseWriter;
 import cn.edu.neusoft.cs.dap.storage.local.LocalExcelDiseaseWriter;
+import cn.edu.neusoft.cs.dap.storage.local.LocalSqliteDiseaseWriter;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
@@ -306,7 +307,8 @@ public class LocalCrawler {
         try {
             new LocalExcelDiseaseWriter(LocalDisease.class, "local_disease.xlsx").write(list);
             new LocalCSVDiseaseWriter("local_disease.csv").write(list);
-            log.info("导出完成: local_disease.xlsx, local_disease.csv");
+            new LocalSqliteDiseaseWriter().write(list);
+            log.info("导出完成: local_disease.xlsx, local_disease.csv, local_disease.db");
         } catch (Exception e) {
             log.error("导出失败", e);
         }

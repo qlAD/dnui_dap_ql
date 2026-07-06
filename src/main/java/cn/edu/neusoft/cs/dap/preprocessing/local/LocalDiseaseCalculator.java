@@ -19,8 +19,23 @@ public class LocalDiseaseCalculator {
      */
     private static final String SEPARATOR = "[；;]";
 
+    /**
+     * 使用默认数据源（Excel）创建计算器。
+     */
+    public LocalDiseaseCalculator() {
+        this(new LocalExcelDiseaseReader());
+    }
+
+    /**
+     * 使用指定 Reader 创建计算器。
+     */
+    public LocalDiseaseCalculator(LocalDiseaseReader reader) {
+        this.diseaseList = reader.read(new HashMap<>());
+    }
+
     public static void main(String[] args) {
-        LocalDiseaseCalculator calculator = new LocalDiseaseCalculator();
+        LocalSqliteDiseaseReader reader = new LocalSqliteDiseaseReader();
+        LocalDiseaseCalculator calculator = new LocalDiseaseCalculator(reader);
 
         log.info("========== 1. 按科室统计疾病数量（柱状图）==========");
         Map<String, Long> dept = calculator.countByDepartment();
@@ -45,17 +60,6 @@ public class LocalDiseaseCalculator {
         log.info("========== 6. 按治愈概率区间统计疾病数量分布（柱状图）==========");
         Map<String, Long> curedProb = calculator.countByCuredProbRange();
         printMapLong(curedProb);
-    }
-
-    public LocalDiseaseCalculator() {
-        initData();
-    }
-
-    private void initData() {
-        if (diseaseList == null) {
-            LocalDiseaseReader reader = new LocalExcelDiseaseReader();
-            diseaseList = reader.read(new HashMap<>());
-        }
     }
 
     /**
