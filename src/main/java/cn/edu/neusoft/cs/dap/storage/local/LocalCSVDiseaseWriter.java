@@ -1,13 +1,17 @@
 package cn.edu.neusoft.cs.dap.storage.local;
 
 import cn.edu.neusoft.cs.dap.acquisition.local.LocalDisease;
+import cn.edu.neusoft.cs.dap.preprocessing.local.LocalCSVDiseaseReader;
 import cn.edu.neusoft.cs.common.GlobalParameters;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -15,10 +19,31 @@ import java.util.List;
  */
 public class LocalCSVDiseaseWriter implements LocalDiseaseWriter {
 
+    private static final Logger log = LoggerFactory.getLogger(LocalCSVDiseaseWriter.class);
     private final String fileName;
 
     public LocalCSVDiseaseWriter(String fileName) {
         this.fileName = fileName;
+    }
+
+    @Override
+    public void update(String slug, LocalDisease updated) {
+        LocalCSVDiseaseReader reader = new LocalCSVDiseaseReader(fileName);
+        List<LocalDisease> list = reader.read(new HashMap<>());
+        boolean found = false;
+        for (int i = 0; i < list.size(); i++) {
+            if (slug.equals(list.get(i).getDiseaseSlug())) {
+                list.set(i, updated);
+                found = true;
+                break;
+            }
+        }
+        if (found) {
+            write(list);
+            log.info("CSV 更新完成: slug={}", slug);
+        } else {
+            log.warn("CSV 更新未找到: slug={}", slug);
+        }
     }
 
     @Override

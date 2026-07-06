@@ -112,6 +112,57 @@ public class LocalSqliteDiseaseWriter implements LocalDiseaseWriter {
         }
     }
 
+    @Override
+    public void update(String slug, LocalDisease d) {
+        String sql = """
+                UPDATE local_disease SET
+                    category_l1=?, category_l2=?, disease_name=?, disease_slug=?,
+                    description=?, cause=?, prevention=?, symptom=?, cure_dept=?, cure_way=?,
+                    cure_duration=?, cured_prob=?, cost=?, checks=?, drugs=?, complication=?,
+                    yibao=?, incidence=?, transmission=?,
+                    possible_death=?, related_smoking=?, related_drinking=?,
+                    need_exercise=?, is_infectious=?, is_chronic=?
+                WHERE disease_slug=?
+                """;
+        try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbFile.getAbsolutePath());
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            setFields(ps, d);
+            ps.setString(26, slug);
+            int rows = ps.executeUpdate();
+            log.info("SQLite 更新: slug={}, rows={}", slug, rows);
+        } catch (SQLException e) {
+            throw new RuntimeException("SQLite 更新失败: slug=" + slug, e);
+        }
+    }
+
+    private void setFields(PreparedStatement ps, LocalDisease d) throws SQLException {
+        setString(ps, 1, d.getCategoryLevel1Name());
+        setString(ps, 2, d.getCategoryLevel2Name());
+        setString(ps, 3, d.getDiseaseName());
+        setString(ps, 4, d.getDiseaseSlug());
+        setString(ps, 5, d.getDesc());
+        setString(ps, 6, d.getCause());
+        setString(ps, 7, d.getPrevent());
+        setString(ps, 8, d.getSymptom());
+        setString(ps, 9, d.getCureDepartment());
+        setString(ps, 10, d.getCureWay());
+        setString(ps, 11, d.getCureLasttime());
+        setString(ps, 12, d.getCuredProb());
+        setString(ps, 13, d.getCostMoney());
+        setString(ps, 14, d.getCheck());
+        setString(ps, 15, d.getRecommandDrug());
+        setString(ps, 16, d.getAcompany());
+        setString(ps, 17, d.getYibaoStatus());
+        setString(ps, 18, d.getGetProb());
+        setString(ps, 19, d.getGetWay());
+        ps.setInt(20, d.getPossibleDeath());
+        ps.setInt(21, d.getRelatedToSmoking());
+        ps.setInt(22, d.getRelatedToDrinking());
+        ps.setInt(23, d.getNeedExercise());
+        ps.setInt(24, d.getIsInfectious());
+        ps.setInt(25, d.getIsChronic());
+    }
+
     private static void setString(PreparedStatement ps, int index, String value) throws SQLException {
         if (value != null) {
             ps.setString(index, value);

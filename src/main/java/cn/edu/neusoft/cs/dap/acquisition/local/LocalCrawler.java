@@ -3,6 +3,7 @@ package cn.edu.neusoft.cs.dap.acquisition.local;
 import cn.edu.neusoft.cs.dap.storage.local.LocalCSVDiseaseWriter;
 import cn.edu.neusoft.cs.dap.storage.local.LocalExcelDiseaseWriter;
 import cn.edu.neusoft.cs.dap.storage.local.LocalSqliteDiseaseWriter;
+import cn.edu.neusoft.cs.dap.storage.local.StorageFactory;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
@@ -33,7 +34,16 @@ public class LocalCrawler {
     private final LocalConnectionProvider connectionProvider = new LocalConnectionProvider();
     private final Queue<LocalDisease> diseaseQueue = new ConcurrentLinkedQueue<>();
     private final AtomicInteger idCounter = new AtomicInteger(0);
+    private final StorageFactory storageFactory;
     private ExecutorService executor;
+
+    public LocalCrawler() {
+        this.storageFactory = null;
+    }
+
+    public LocalCrawler(StorageFactory storageFactory) {
+        this.storageFactory = storageFactory;
+    }
 
     /**
      * 爬取入口 — 串联 3 级爬取。
@@ -305,10 +315,14 @@ public class LocalCrawler {
         }
 
         try {
-            new LocalExcelDiseaseWriter(LocalDisease.class, "local_disease.xlsx").write(list);
-            new LocalCSVDiseaseWriter("local_disease.csv").write(list);
-            new LocalSqliteDiseaseWriter().write(list);
-            log.info("导出完成: local_disease.xlsx, local_disease.csv, local_disease.db");
+            if (storageFactory != null) {
+                storageFactory.write(list);
+            } else {
+                new LocalExcelDiseaseWriter(LocalDisease.class, "local_disease.xlsx").write(list);
+                new LocalCSVDiseaseWriter("local_disease.csv").write(list);
+                new LocalSqliteDiseaseWriter().write(list);
+                log.info("导出完成: local_disease.xlsx, local_disease.csv, local_disease.db");
+            }
         } catch (Exception e) {
             log.error("导出失败", e);
         }
