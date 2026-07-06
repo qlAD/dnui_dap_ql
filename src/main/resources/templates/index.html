@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>疾病数据分析平台</title>
+    <style>
+        :root {
+            --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+            --color-text: #333;
+            --color-secondary: #666;
+            --color-subtle: #999;
+            --color-border: #e5e5e5;
+            --color-bg: #fafafa;
+            --color-hover: #f5f5f5;
+            --max-width: 56rem;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            color: var(--color-text);
+            background: #fff;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            border-bottom: 1px solid var(--color-border);
+            position: sticky;
+            top: 0;
+            background: #fff;
+            z-index: 50;
+        }
+
+        .header-inner {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            height: 3.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            text-decoration: none;
+            color: var(--color-text);
+        }
+
+        .logo-sub {
+            font-size: 0.75rem;
+            color: var(--color-subtle);
+        }
+
+        nav a {
+            font-size: 0.875rem;
+            color: var(--color-secondary);
+            text-decoration: none;
+            margin-left: 1.5rem;
+        }
+
+        nav a:hover {
+            color: var(--color-text);
+            text-decoration: underline;
+        }
+
+        nav a.active {
+            color: var(--color-text);
+            font-weight: 500;
+        }
+
+        main {
+            flex: 1;
+        }
+
+        .container {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            padding: 3rem 1.5rem;
+        }
+
+        .hero {
+            margin-bottom: 3rem;
+        }
+
+        .hero h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            margin-bottom: 0.5rem;
+        }
+
+        .hero p {
+            font-size: 0.875rem;
+            color: var(--color-secondary);
+            line-height: 1.75;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 640px) {
+            .features {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .feature {
+            border: 1px solid var(--color-border);
+            padding: 1.5rem;
+            transition: border-color 0.15s;
+        }
+
+        .feature:hover {
+            border-color: #aaa;
+        }
+
+        .feature h2 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            letter-spacing: -0.005em;
+            margin-bottom: 0.25rem;
+        }
+
+        .feature h2 a {
+            color: var(--color-text);
+            text-decoration: none;
+        }
+
+        .feature h2 a:hover {
+            text-decoration: underline;
+        }
+
+        .feature .meta {
+            font-size: 0.75rem;
+            color: var(--color-subtle);
+            margin-bottom: 0.75rem;
+        }
+
+        .feature p {
+            font-size: 0.875rem;
+            color: var(--color-secondary);
+            line-height: 1.75;
+            margin-bottom: 1rem;
+        }
+
+        .feature .tags {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .feature .tag {
+            font-size: 0.75rem;
+            color: var(--color-subtle);
+            background: var(--color-bg);
+            padding: 0.125rem 0.5rem;
+            border: 1px solid var(--color-border);
+        }
+
+        .feature .action {
+            font-size: 0.875rem;
+            color: var(--color-secondary);
+            text-decoration: none;
+        }
+
+        .feature .action:hover {
+            color: var(--color-text);
+            text-decoration: underline;
+        }
+
+        footer {
+            border-top: 1px solid var(--color-border);
+            padding: 2rem 0;
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--color-subtle);
+        }
+
+        footer p + p {
+            margin-top: 0.25rem;
+        }
+
+        footer a {
+            color: var(--color-subtle);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        *:focus-visible {
+            outline: 2px solid #333;
+            outline-offset: 1px;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-inner">
+        <div class="header-left">
+            <a href="/" class="logo">疾病数据分析平台</a>
+            <span class="logo-sub">DNUI_DAP_ql · qlAD · 大连东软信息学院</span>
+        </div>
+        <nav>
+            <a href="/" class="active">首页</a>
+            <a href="/haodf">好大夫在线</a>
+            <a href="/local">疾病百科</a>
+        </nav>
+    </div>
+</header>
+
+<main>
+    <div class="container">
+        <div class="hero">
+            <h1>疾病数据分析平台</h1>
+            <p>基于 Spring Boot 的医疗数据采集、处理与可视化系统。爬取好大夫在线及自建疾病百科网站数据，<br>经清洗转换后通过
+                JFreeChart 生成多维度统计分析图表。仅供学术研究使用。</p>
+        </div>
+
+        <div class="features">
+            <div class="feature">
+                <h2><a href="/haodf">好大夫在线</a></h2>
+                <p class="meta">数据采集 · 清洗转换 · 可视化分析</p>
+                <p>爬取好大夫在线网站疾病数据，包含内科、外科、儿科等十八大类疾病的详细介绍、病因、症状、预防、治疗等信息，经
+                    HTML 清洗与标志位推断后生成六维度统计图表。</p>
+                <div class="tags">
+                    <span class="tag">Jsoup 爬虫</span>
+                    <span class="tag">Selenium 反爬</span>
+                    <span class="tag">Excel 存储</span>
+                </div>
+                <a href="/haodf" class="action">进入分析 →</a>
+            </div>
+            <div class="feature">
+                <h2><a href="/local">疾病百科</a></h2>
+                <p class="meta">自建站点 · Selenium 登录 · 数据采集</p>
+                <p>
+                    自建疾病百科网站数据采集与分析，涵盖各科室疾病的症状、治疗方式、医保状态、治愈概率等多维信息，支持科室/症状/治疗方式等六维度统计与可视化。</p>
+                <div class="tags">
+                    <span class="tag">自建站点</span>
+                    <span class="tag">Selenium 登录</span>
+                    <span class="tag">Excel 存储</span>
+                </div>
+                <a href="/local" class="action">进入分析 →</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer>
+    <p>DNUI_DAP_ql · Spring Boot 4.1.0 · Java 21</p>
+    <p>qlAD · 大连东软信息学院 · 仅供学术研究使用</p>
+</footer>
+</body>
+</html>
