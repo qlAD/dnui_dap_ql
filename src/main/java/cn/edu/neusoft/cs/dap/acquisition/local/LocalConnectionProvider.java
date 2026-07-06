@@ -13,7 +13,20 @@ public class LocalConnectionProvider {
     private static final Logger log = LoggerFactory.getLogger(LocalConnectionProvider.class);
     private static final int TIMEOUT_MS = 30_000;
 
+    private static final String DEFAULT_USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+                    + " (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36";
+
+    private final String userAgent;
     private String cookieHeader;
+
+    public LocalConnectionProvider() {
+        String configured = System.getProperty("crawler.user-agent");
+        this.userAgent = (configured != null && !configured.isEmpty())
+                ? configured
+                : DEFAULT_USER_AGENT;
+        log.info("User-Agent: {}", userAgent);
+    }
 
     public void setJwtCookie(String jwtCookie) {
         if (jwtCookie != null && !jwtCookie.isEmpty()) {
@@ -29,8 +42,18 @@ public class LocalConnectionProvider {
     public Connection getConnection(String url) {
         Connection conn = Jsoup.connect(url)
                 .timeout(TIMEOUT_MS)
-                .header("Accept", "text/html,application/xhtml+xml")
-                .header("Accept-Language", "zh-CN,zh;q=0.9")
+                .header("User-Agent", userAgent)
+                .header("Accept",
+                        "text/html,application/xhtml+xml,application/xml;q=0.9,"
+                                + "image/avif,image/webp,image/apng,*/*;q=0.8")
+                .header("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8")
+                .header("Accept-Encoding", "gzip, deflate")
+                .header("Connection", "keep-alive")
+                .header("Upgrade-Insecure-Requests", "1")
+                .header("Sec-Fetch-Dest", "document")
+                .header("Sec-Fetch-Mode", "navigate")
+                .header("Sec-Fetch-Site", "none")
+                .header("Sec-Fetch-User", "?1")
                 .ignoreContentType(true)
                 .ignoreHttpErrors(true)
                 .followRedirects(true);
