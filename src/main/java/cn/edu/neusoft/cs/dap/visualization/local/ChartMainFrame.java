@@ -30,11 +30,11 @@ public class ChartMainFrame extends BaseChartFrame {
         LocalDiseaseCalculator calc = new LocalDiseaseCalculator();
         return new JFreeChart[]{
                 ChartBuilder.createBarChart("按科室统计疾病数量", "科室", "数量", calc.countByDepartment()),
-                ChartBuilder.createPieChart("按子科室统计疾病数量占比", calc.countBySubDepartmentProportion()),
+                ChartBuilder.createRingChart("按子科室统计疾病数量占比", calc.countBySubDepartmentProportion()),
                 ChartBuilder.createBarChart("症状关键词出现频次 Top30", "症状关键词", "频次", calc.countBySymptomKeyword()),
                 ChartBuilder.createPieChart("按治疗方式统计疾病数量占比", calc.countByCureWayProportion()),
                 ChartBuilder.createPieChart("按医保状态统计疾病数量占比", calc.countByYibaoStatusProportion()),
-                ChartBuilder.createBarChart("治愈概率区间疾病数量分布", "治愈概率区间", "数量", calc.countByCuredProbRange()),
+                ChartBuilder.createLineChart("治愈概率区间疾病数量分布", "治愈概率区间", "数量", calc.countByCuredProbRange()),
         };
     }
 }
