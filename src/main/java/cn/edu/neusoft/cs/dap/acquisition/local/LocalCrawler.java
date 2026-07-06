@@ -31,18 +31,23 @@ public class LocalCrawler {
     private static final int THREAD_POOL_SIZE = 100;
     private static final int POLITE_DELAY_MS = 0;
 
-    private final LocalConnectionProvider connectionProvider = new LocalConnectionProvider();
+    private final LocalConnectionProvider connectionProvider;
     private final Queue<LocalDisease> diseaseQueue = new ConcurrentLinkedQueue<>();
     private final AtomicInteger idCounter = new AtomicInteger(0);
     private final StorageFactory storageFactory;
     private ExecutorService executor;
 
     public LocalCrawler() {
-        this.storageFactory = null;
+        this(null, null);
     }
 
     public LocalCrawler(StorageFactory storageFactory) {
+        this(storageFactory, null);
+    }
+
+    public LocalCrawler(StorageFactory storageFactory, String userAgent) {
         this.storageFactory = storageFactory;
+        this.connectionProvider = new LocalConnectionProvider(userAgent);
     }
 
     /**

@@ -38,6 +38,9 @@ public class LocalApiController {
     @Value("${preprocessing.mode:memory}")
     private String preprocessingMode;
 
+    @Value("${crawler.user-agent:#{null}}")
+    private String crawlerUserAgent;
+
     private final Map<Integer, byte[]> chartCache = new ConcurrentHashMap<>();
     private final Map<String, String> crawlStatus = new ConcurrentHashMap<>();
 
@@ -111,7 +114,7 @@ public class LocalApiController {
         crawlStatus.put(taskId, "RUNNING");
         CompletableFuture.runAsync(() -> {
             try {
-                new LocalCrawler(storageFactory).crawler();
+                new LocalCrawler(storageFactory, crawlerUserAgent).crawler();
                 crawlStatus.put(taskId, "COMPLETED");
             } catch (Exception e) {
                 crawlStatus.put(taskId, "FAILED: " + e.getMessage());

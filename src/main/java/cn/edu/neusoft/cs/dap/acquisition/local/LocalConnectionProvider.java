@@ -21,11 +21,14 @@ public class LocalConnectionProvider {
     private String cookieHeader;
 
     public LocalConnectionProvider() {
-        String configured = System.getProperty("crawler.user-agent");
-        this.userAgent = (configured != null && !configured.isEmpty())
-                ? configured
+        this(DEFAULT_USER_AGENT);
+    }
+
+    public LocalConnectionProvider(String userAgent) {
+        this.userAgent = (userAgent != null && !userAgent.isEmpty())
+                ? userAgent
                 : DEFAULT_USER_AGENT;
-        log.info("User-Agent: {}", userAgent);
+        log.info("User-Agent: {}", this.userAgent);
     }
 
     public void setJwtCookie(String jwtCookie) {
