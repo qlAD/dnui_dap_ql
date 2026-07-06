@@ -17,15 +17,12 @@ import java.util.Random;
  */
 public class GlobalTheme {
 
-    private static GlobalTheme gt = null;
-    private static StandardChartTheme theme = null;
+    // ---- 静态常量必须在 INSTANCE 初始化之前定义 ----
 
     private static final int BASE_TITLE_SIZE = 18;
     private static final int BASE_LEGEND_SIZE = 11;
     private static final int BASE_LABEL_SIZE = 10;
     private static final int BASE_TICK_SIZE = 9;
-
-    private double fontScale = 1.0;
 
     private static final Paint[] ACADEMIC_COLORS = new Paint[]{
             new Color(0x4472C4), // steel blue
@@ -39,8 +36,21 @@ public class GlobalTheme {
     };
 
     private static final Color GRID_LINE_COLOR = new Color(0xE0E0E0);
-
     private static final Color PLOT_BG = Color.WHITE;
+
+    // ---- 单例在常量之后初始化 ----
+
+    private static StandardChartTheme theme = null;
+
+    private static final GlobalTheme INSTANCE = new GlobalTheme();
+
+    static {
+        INSTANCE.init();
+    }
+
+    // ---- 实例字段 ----
+
+    private double fontScale = 1.0;
 
     private GlobalTheme() {
     }
@@ -115,11 +125,7 @@ public class GlobalTheme {
     }
 
     public static GlobalTheme getInstance() {
-        if (gt == null) {
-            gt = new GlobalTheme();
-            gt.init();
-        }
-        return gt;
+        return INSTANCE;
     }
 
     public void apply(JFreeChart chart) {
