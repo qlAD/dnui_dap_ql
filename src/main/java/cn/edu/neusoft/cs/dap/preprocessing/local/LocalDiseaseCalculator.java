@@ -1,6 +1,8 @@
 package cn.edu.neusoft.cs.dap.preprocessing.local;
 
 import cn.edu.neusoft.cs.dap.acquisition.local.LocalDisease;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -9,6 +11,7 @@ import java.util.stream.Collectors;
  * 本地疾病数据统计分析器：按科室/子科室/症状/治疗方式/医保状态/治愈概率六维度统计。
  */
 public class LocalDiseaseCalculator {
+    private static final Logger log = LoggerFactory.getLogger(LocalDiseaseCalculator.class);
     private static List<LocalDisease> diseaseList = null;
 
     /**
@@ -19,27 +22,27 @@ public class LocalDiseaseCalculator {
     public static void main(String[] args) {
         LocalDiseaseCalculator calculator = new LocalDiseaseCalculator();
 
-        System.out.println("========== 1. 按科室统计疾病数量（柱状图）==========");
+        log.info("========== 1. 按科室统计疾病数量（柱状图）==========");
         Map<String, Long> dept = calculator.countByDepartment();
         printMapLong(dept);
 
-        System.out.println("\n========== 2. 按子科室统计疾病数量占比（饼图）==========");
+        log.info("========== 2. 按子科室统计疾病数量占比（饼图）==========");
         Map<String, Double> subDept = calculator.countBySubDepartmentProportion();
         printMapDouble(subDept);
 
-        System.out.println("\n========== 3. 按症状关键词统计出现频次（柱状图）==========");
+        log.info("========== 3. 按症状关键词统计出现频次（柱状图）==========");
         Map<String, Long> symptom = calculator.countBySymptomKeyword();
         printMapLong(symptom);
 
-        System.out.println("\n========== 4. 按治疗方式统计疾病数量占比（饼图）==========");
+        log.info("========== 4. 按治疗方式统计疾病数量占比（饼图）==========");
         Map<String, Double> cureWay = calculator.countByCureWayProportion();
         printMapDouble(cureWay);
 
-        System.out.println("\n========== 5. 按医保状态统计疾病数量占比（饼图）==========");
+        log.info("========== 5. 按医保状态统计疾病数量占比（饼图）==========");
         Map<String, Double> yibao = calculator.countByYibaoStatusProportion();
         printMapDouble(yibao);
 
-        System.out.println("\n========== 6. 按治愈概率区间统计疾病数量分布（柱状图）==========");
+        log.info("========== 6. 按治愈概率区间统计疾病数量分布（柱状图）==========");
         Map<String, Long> curedProb = calculator.countByCuredProbRange();
         printMapLong(curedProb);
     }
@@ -248,13 +251,13 @@ public class LocalDiseaseCalculator {
 
     private static void printMapLong(Map<String, Long> map) {
         for (Map.Entry<String, Long> entry : map.entrySet()) {
-            System.out.println(entry.getKey() + " -> " + entry.getValue());
+            log.info("{} -> {}", entry.getKey(), entry.getValue());
         }
     }
 
     private static void printMapDouble(Map<String, Double> map) {
         for (Map.Entry<String, Double> entry : map.entrySet()) {
-            System.out.println(entry.getKey() + " -> " + entry.getValue() + "%");
+            log.info("{} -> {}%", entry.getKey(), entry.getValue());
         }
     }
 }

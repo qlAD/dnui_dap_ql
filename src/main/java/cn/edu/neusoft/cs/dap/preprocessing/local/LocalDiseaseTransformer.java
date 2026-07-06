@@ -3,6 +3,8 @@ package cn.edu.neusoft.cs.dap.preprocessing.local;
 import cn.edu.neusoft.cs.dap.acquisition.local.LocalDisease;
 import cn.edu.neusoft.cs.dap.storage.local.LocalCSVDiseaseWriter;
 import cn.edu.neusoft.cs.dap.storage.local.LocalExcelDiseaseWriter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.List;
@@ -23,6 +25,7 @@ import java.util.regex.Pattern;
  */
 public class LocalDiseaseTransformer {
 
+    private static final Logger log = LoggerFactory.getLogger(LocalDiseaseTransformer.class);
     private static final Pattern HTML_TAG_PATTERN = Pattern.compile("<[^>]+>");
 
     /**
@@ -77,7 +80,7 @@ public class LocalDiseaseTransformer {
         LocalCSVDiseaseWriter csvWriter = new LocalCSVDiseaseWriter("local_disease.csv");
         csvWriter.write(list);
 
-        System.out.println("本地疾病数据清洗转换完成！共处理 " + list.size() + " 条记录。");
+        log.info("本地疾病数据清洗转换完成！共处理 {} 条记录。", list.size());
     }
 
     private static String filterHtmlTags(String input) {
@@ -167,6 +170,5 @@ public class LocalDiseaseTransformer {
     public static void main(String[] args) {
         LocalDiseaseTransformer transformer = new LocalDiseaseTransformer();
         transformer.transform();
-        System.out.println("数据清洗转换完成！");
     }
 }

@@ -10,6 +10,8 @@ import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Set;
 
@@ -18,6 +20,7 @@ import java.util.Set;
  */
 public class LocalLoginHandler {
 
+    private static final Logger log = LoggerFactory.getLogger(LocalLoginHandler.class);
     private static final String BASE_URL = "http://127.0.0.1:3000";
 
     private final WebDriver driver;
@@ -47,7 +50,7 @@ public class LocalLoginHandler {
      * 自动注册新用户（表单提交）。
      */
     public boolean autoRegister(String username, String password) {
-        System.out.println("[LocalLogin] 自动注册: " + username);
+        log.info("自动注册: {}", username);
         driver.get(BASE_URL + "/register");
         waitForPageReady();
 
@@ -70,14 +73,14 @@ public class LocalLoginHandler {
             submitBtn.click();
 
             if (waitForJwtCookie()) {
-                System.out.println("[LocalLogin] 注册成功");
+                log.info("注册成功");
                 return true;
             }
-            System.err.println("[LocalLogin] 注册失败: 未收到 JWT cookie");
+            log.warn("注册失败: 未收到 JWT cookie");
             return false;
 
         } catch (Exception e) {
-            System.err.println("[LocalLogin] 注册异常: " + e.getMessage());
+            log.error("注册异常: {}", e.getMessage());
             return false;
         }
     }
@@ -86,7 +89,7 @@ public class LocalLoginHandler {
      * 自动登录（表单提交）。
      */
     public boolean autoLogin(String username, String password) {
-        System.out.println("[LocalLogin] 自动登录: " + username);
+        log.info("自动登录: {}", username);
         driver.get(BASE_URL + "/login");
         waitForPageReady();
 
@@ -105,13 +108,13 @@ public class LocalLoginHandler {
             submitBtn.click();
 
             if (waitForJwtCookie()) {
-                System.out.println("[LocalLogin] 登录成功");
+                log.info("登录成功");
                 return true;
             }
             return false;
 
         } catch (Exception e) {
-            System.err.println("[LocalLogin] 登录异常: " + e.getMessage());
+            log.error("登录异常: {}", e.getMessage());
             return false;
         }
     }
@@ -123,7 +126,7 @@ public class LocalLoginHandler {
         if (autoLogin(username, password)) {
             return true;
         }
-        System.out.println("[LocalLogin] 登录失败，尝试注册新账号...");
+        log.info("登录失败，尝试注册新账号...");
         return autoRegister(username, password);
     }
 
@@ -155,13 +158,13 @@ public class LocalLoginHandler {
             for (Cookie cookie : cookies) {
                 if ("token".equals(cookie.getName())) {
                     this.jwtCookie = cookie.getValue();
-                    System.out.println("[LocalLogin] 已提取 JWT cookie");
+                    log.info("已提取 JWT cookie");
                     return true;
                 }
             }
             sleep(500);
         }
-        System.err.println("[LocalLogin] 未检测到 JWT cookie");
+        log.warn("未检测到 JWT cookie");
         return false;
     }
 
@@ -173,9 +176,9 @@ public class LocalLoginHandler {
         if (driver != null) {
             try {
                 driver.quit();
-                System.out.println("[LocalLogin] 浏览器已关闭");
+                log.info("浏览器已关闭");
             } catch (Exception e) {
-                System.err.println("[LocalLogin] 关闭浏览器异常: " + e.getMessage());
+                log.warn("关闭浏览器异常: {}", e.getMessage());
             }
         }
     }
